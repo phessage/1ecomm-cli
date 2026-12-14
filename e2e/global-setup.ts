@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MATRIX, STORE_ID, BOOTSTRAP_URL, type MatrixEntry } from './matrix.js';
+import { readStagingBootstrap, stagingTarget } from './target.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cliRoot = join(here, '..');
@@ -87,33 +88,8 @@ async function waitForServer(url: string, timeoutMs = 60_000): Promise<void> {
 }
 
 async function preflight(): Promise<void> {
-  // The suite drives a real platform. If it is unreachable, say so in one
-  // sentence rather than letting 40 specs fail with timeouts that look like
-  // application bugs.
-  const url = `${BOOTSTRAP_URL}/v1/headless/stores/${STORE_ID}/config`;
-  let res: Response;
-  try {
-    res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-  } catch (cause) {
-    throw new Error(
-      `Cannot reach the platform at ${BOOTSTRAP_URL}. This suite runs against a live store and has no offline mode.\n` +
-        `Set E2E_BOOTSTRAP_URL / E2E_STORE_ID to point elsewhere.\nCause: ${String(cause)}`,
-    );
-  }
-  if (!res.ok) {
-    throw new Error(
-      `Store ${STORE_ID} did not resolve (HTTP ${res.status}) at ${url}.\n` +
-        `Set E2E_STORE_ID to a provisioned store, or lease one with POST /operations/headless/e2e-fixtures/allocate.`,
-    );
-  }
-  const body = (await res.json()) as { data?: { capabilities?: string[] } };
-  const capabilities = body.data?.capabilities ?? [];
-  if (!capabilities.includes('catalog')) {
-    throw new Error(
-      `Store ${STORE_ID} has no catalog capability (${capabilities.join(', ') || 'none'}), so there is nothing to test.`,
-    );
-  }
-  process.stdout.write(`\n  platform ok · store ${STORE_ID.slice(0, 8)}… · ${capabilities.join(', ')}\n`);
+  const { capabilities } = await readStagingBootstrap(stagingTarget(process.env));
+  process.stdout.write(`Staging fixture ready (${capabilities.join(', ')}).\n`);
 }
 
 export default async function globalSetup(): Promise<void> {

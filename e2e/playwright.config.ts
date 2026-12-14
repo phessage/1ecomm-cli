@@ -18,6 +18,7 @@ const built: Manifest | null = existsSync(MANIFEST_PATH)
 
 export default defineConfig({
   testDir: '.',
+  testIgnore: '**/staging/**',
   testMatch: /.*\.spec\.ts/,
   // Never serial: the first failure would skip the rest, so inverting an
   // assertion to prove the suite can fail would report one result instead of all.

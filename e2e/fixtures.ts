@@ -7,7 +7,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { MANIFEST_PATH, type BuiltProject, type Manifest } from './global-setup.js';
-import { STORE_ID, BOOTSTRAP_URL } from './matrix.js';
+import { readStagingBootstrap, stagingTarget } from './target.js';
 
 function manifest(): Manifest {
   return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as Manifest;
@@ -78,10 +78,7 @@ let cachedConfig: { apiUrl: string; apiVersion: string; publishableKey: string }
 /** The store's public runtime config, fetched once per worker. */
 export async function storeConfig() {
   if (cachedConfig) return cachedConfig;
-  const res = await fetch(`${BOOTSTRAP_URL}/v1/headless/stores/${STORE_ID}/config`);
-  if (!res.ok) throw new Error(`Store bootstrap failed with HTTP ${res.status}`);
-  const body = (await res.json()) as { data: NonNullable<typeof cachedConfig> };
-  cachedConfig = body.data;
+  cachedConfig = await readStagingBootstrap(stagingTarget(process.env));
   return cachedConfig;
 }
 
@@ -224,8 +221,5 @@ export async function addAnythingToCart(page: Page, baseURL: string): Promise<vo
  * against a stale list fails on the wrong thing.
  */
 export async function capabilities(): Promise<string[]> {
-  const res = await fetch(`${BOOTSTRAP_URL}/v1/headless/stores/${STORE_ID}/config`);
-  if (!res.ok) throw new Error(`Store bootstrap failed with HTTP ${res.status}`);
-  const body = (await res.json()) as { data: { capabilities?: string[] } };
-  return body.data.capabilities ?? [];
+  return (await readStagingBootstrap(stagingTarget(process.env))).capabilities;
 }
