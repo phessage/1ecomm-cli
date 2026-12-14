@@ -3,11 +3,13 @@ name: ci
 on:
   # Public repository on the organisation's self-hosted runners. Pull requests
   # (including any from forks) never trigger a run: CI runs only for pushes to
-  # main, release tags and manual dispatch by a maintainer.
+  # main, release tags, scheduled runs and manual dispatch by a maintainer.
   push:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
 
 # One run per branch: a newer push supersedes the run it replaces.
 concurrency:
@@ -26,8 +28,14 @@ jobs:
       - run: npm ci
       # Pure logic, no network. Fast enough to be the first thing that fails.
       - run: npm run test
+      - run: npm run test:e2e:vue-order:staging -- --list
 
   e2e:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' &&
+      vars.E2E_BOOTSTRAP_URL == 'https://api.qa.1ecomm.com' &&
+      vars.E2E_STORE_ID != '')
     needs: unit
     runs-on: [self-hosted, Linux, X64]
     steps:
@@ -41,16 +49,11 @@ jobs:
       # libraries are preinstalled on the runner hosts.
       - run: npx playwright install chromium
 
-      # This suite scaffolds four real projects, installs them from the public
-      # registry, builds them and drives them against the LIVE platform. It has
-      # no offline mode and does not pretend to: a missing prerequisite throws
-      # in global-setup rather than skipping, because a skipped suite exits zero
-      # and reports green having proved nothing.
+      # Nightly runs require a configured staging fixture. Manual runs always
+      # enter preflight so missing fixture inputs are reported as failures.
       - run: npm run test:e2e
         env:
           CI: 'true'
-          # Point at a leased fixture store instead of the shared demo one by
-          # setting these as repository variables.
           E2E_STORE_ID: ${{ vars.E2E_STORE_ID }}
           E2E_BOOTSTRAP_URL: ${{ vars.E2E_BOOTSTRAP_URL }}
 

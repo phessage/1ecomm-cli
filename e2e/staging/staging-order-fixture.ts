@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-export const stagingApiOrigin = 'https://api.qa.1ecomm.com';
+export { stagingApiOrigin } from '../target.ts';
 
 export interface StagingOrderFixture {
   storefrontOrigin: string;

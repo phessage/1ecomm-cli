@@ -1,6 +1,6 @@
 # Staging Vue guest order status case
 
-This suite uses a real generated Vue storefront and the staging Service. It has its own Playwright configuration. The default CLI workflow does not discover this case.
+This suite uses a real generated Vue storefront and the staging Service. It has its own Playwright configuration. The default CLI browser matrix excludes this case. Push CI verifies that the dedicated config discovers it without starting a browser.
 
 ## Provision an isolated staging fixture
 
@@ -35,3 +35,7 @@ E2E_STAGING_ORDER_FIXTURE=/path/to/fixture.json npm run test:e2e:vue-order:stagi
 ```
 
 The case checks the staging commit, bootstrap site and managed application, request origin and key, API response, and rendered status. It then submits the fixture order with an incorrect email and checks the 404 and cleared result. Playwright does not save screenshots, videos, or traces. The fixture owner stops the preview, releases the isolated fixture, and records independent cleanup evidence.
+
+## Full browser matrix
+
+Main and release-tag pushes run the CLI build, unit tests and staging case discovery. The full legacy matrix runs on the nightly schedule when the staging fixture variables are configured, or on manual dispatch with the same configuration. Set `E2E_BOOTSTRAP_URL=https://api.qa.1ecomm.com` and `E2E_STORE_ID` to the isolated staging fixture's UUID. The matrix bootstrap rejects other API origins, redirected responses and responses for a different store.
